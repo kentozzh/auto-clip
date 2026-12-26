@@ -1,0 +1,24 @@
+{
+  "faster_whisper_base_en": {
+    "repo_id": "Systran/faster-whisper-base.en",
+    "revision": "3d3d5dee26484f91867d81cb899cfcf72b96be6c",
+    "path": ".cache/models/faster-whisper-base.en",
+    "license": "MIT",
+    "source": "https://huggingface.co/Systran/faster-whisper-base.en"
+  },
+  "faster_whisper_small_en": {
+    "repo_id": "Systran/faster-whisper-small.en",
+    "revision": "d1d751a5f8271d482d14ca55d9e2deeebbae577f",
+    "path": ".cache/models/faster-whisper-small.en",
+    "license": "MIT",
+    "source": "https://huggingface.co/Systran/faster-whisper-small.en"
+  },
+  "silero_vad": {
+    "version": "v6.2",
+    "url": "https://raw.githubusercontent.com/snakers4/silero-vad/v6.2/src/silero_vad/data/silero_vad.onnx",
+    "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+    "path": ".cache/models/silero_vad.onnx",
+    "license": "MIT",
+    "source": "https://github.com/snakers4/silero-vad/tree/v6.2"
+  }
+}

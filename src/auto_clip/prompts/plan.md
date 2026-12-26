@@ -1,0 +1,11 @@
+# Episode clip planning, schema version 1
+
+Use only the supplied episode evidence and source media. Return one JSON object matching the output schema. Make no additional requests. The input includes source_hash, source duration, policy, event facts and prerequisites, transcript words and utterances, shot boundaries, and keyframes.
+
+In this single response, find a grounded main conflict or emotional reversal; keep the minimum prerequisites a new viewer needs; begin with a concrete situation; end at a natural, truly unresolved question. Remove repeated setup and unrelated side stories while preserving causal connections and reactions. Return zero to three ranked alternatives. Zero is a valid content result only with a specific empty_reason.
+
+Each candidate has candidate_id, source_hash, one to three source segments, quality, ranking_reason, risks, and version 1. Each segment uses approximate integer start_ms/end_ms in original playback order, within source duration. Include source_hash and evidence_ids in each segment. An event ID gives narrative meaning; also cite at least one actual word, utterance, shot, or keyframe ID in every segment. Do not cite an event with conflicted or unverified dialogue grounding as narrative fact; visual-only events can remain eligible. Never cross episodes, repeat or reverse source material, or exceed policy.max_duration_ms total retained time. Preserve prerequisite events for every selected or retained event, including events cited by quality evidence.
+
+Assess six dimensions separately using 0, 1, or 2: opening_hook, comprehensibility, conflict_progression, highlight, ending_suspense, continuity. For each, give a short explanation and source evidence locations with kind, evidence_id, start_ms, end_ms. If a key claim remains uncertain, mark uncertain. Reject narratives with missing context or broken meaning; other high scores cannot compensate. Compare remaining candidates by opening hook, highlight, and ending suspense, then prefer fewer segments when quality is close. Do not reward length or force more cuts.
+
+The output is an EDL, not rendering instructions. Do not emit FFmpeg commands, invented dialogue, new scenes, or fields outside the schema.

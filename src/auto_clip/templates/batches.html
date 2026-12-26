@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>整剧记录 · Auto Clip</title>
+  <link rel="stylesheet" href="/static/workbench.css">
+  <script src="/static/strategy.js" defer></script>
+  <script src="/static/batches.js" defer></script>
+</head>
+<body>
+<header class="app-bar">
+  <div class="container bar-content">
+    <span class="wordmark">Auto Clip</span>
+    <nav class="bar-actions" aria-label="工作台导航">
+      <a class="quiet-link" href="/history">剪辑记录</a>
+      <a class="quiet-link" href="/">提交新任务</a>
+    </nav>
+  </div>
+</header>
+<main class="container workspace" data-batch-history>
+  <div class="page-heading"><h1>整剧记录</h1></div>
+  <p id="batch-status" class="helper" role="status">读取中…</p>
+  <p id="batch-error" class="error feedback" role="alert"></p>
+  <ul class="history-records" id="batch-records"></ul>
+  <nav class="history-pages" aria-label="记录分页" hidden>
+    <a class="quiet-link" id="batch-previous">上一页</a>
+    <a class="quiet-link" id="batch-next">下一页</a>
+  </nav>
+  <noscript><p class="error feedback">请启用 JavaScript 并刷新页面以查看记录。</p></noscript>
+</main>
+</body>
+</html>

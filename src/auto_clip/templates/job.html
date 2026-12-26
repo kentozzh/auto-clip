@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auto Clip 任务状态</title>
+  <meta name="description" content="查看自动剪辑任务的阶段、结果和合格成片交付物。">
+  <link rel="stylesheet" href="/static/workbench.css">
+</head>
+<body>
+<header class="app-bar">
+  <div class="container bar-content">
+    <span class="wordmark">Auto Clip</span>
+    <nav class="bar-actions" aria-label="工作台导航">
+      <a id="batch-link" class="quiet-link" hidden>整剧结果</a>
+      <a class="quiet-link" href="/history">提交记录</a>
+      <a class="quiet-link" href="/">提交新任务</a>
+    </nav>
+  </div>
+</header>
+<main class="container workspace" data-job-id="{{JOB_ID}}">
+  <div class="page-heading">
+    <h1>剪辑任务</h1>
+  </div>
+  <div class="workbench-grid">
+    <section class="result-region" aria-labelledby="status-title">
+      <h2 id="status-title">状态</h2>
+      <p id="job-status" class="result-status" role="status" aria-live="polite">读取中…</p>
+      <p id="refresh-error" class="error feedback" role="alert"></p>
+      <section id="artifacts" aria-label="合格成片下载"></section>
+      <section id="enhancement" class="detail-row" aria-label="新方案执行结果" hidden>
+        <h2 id="enhancement-result"></h2>
+        <p id="enhancement-details" class="helper"></p>
+      </section>
+    </section>
+    <aside class="details-region" aria-label="任务信息">
+      <dl>
+        <div class="detail-row"><dt>任务 ID</dt><dd id="job-id"></dd></div>
+        <div class="detail-row"><dt>剪辑方案</dt><dd id="job-strategy">尚未读取</dd></div>
+        <div class="detail-row"><dt>当前阶段</dt><dd id="job-stage">尚未读取</dd></div>
+        <div class="detail-row"><dt>成片时长</dt><dd id="job-duration">—</dd></div>
+        <div class="detail-row"><dt>原因</dt><dd id="job-reason">尚未读取</dd></div>
+      </dl>
+    </aside>
+  </div>
+  <noscript><p class="error feedback">请启用 JavaScript 并刷新页面以读取任务状态。</p></noscript>
+</main>
+<script src="/static/strategy.js"></script>
+<script>
+const jobId = document.querySelector("main").dataset.jobId;
+document.getElementById("job-id").textContent = jobId;
+const terminal = new Set(["succeeded", "no_suitable_clip", "rejected_input", "processing_failed"]);
+const labels = {
+  queued: "排队中", running: "处理中", paused: "已暂停", succeeded: "已完成",
+  no_suitable_clip: "未生成成片", rejected_input: "输入不合格", processing_failed: "处理失败"
+};
+const allowed = {"clip.mp4": "下载成片 MP4", "clip.srt": "下载字幕 SRT", "manifest.json": "下载任务清单"};
+const stageLabels = {scene_analysis: "场景理解", enhancement: "增强决策", cut_review: "剪口诊断与修复", event_review: "成片音画复核"};
+let timer;
+let latestRequest = 0;
+let finished = false;
+async function refresh() {
+  if (finished) return;
+  const request = ++latestRequest;
+  try {
+    const response = await fetch(`/jobs/${encodeURIComponent(jobId)}`, {cache: "no-store"});
+    if (!response.ok) throw new Error(`状态查询失败（HTTP ${response.status}）`);
+    const result = await response.json();
+    if (request !== latestRequest || finished) return;
+    document.getElementById("refresh-error").textContent = "";
+    if (result.batch_id) {
+      const batchLink = document.getElementById("batch-link");
+      batchLink.href = `/batches/${encodeURIComponent(result.batch_id)}/view`;
+      batchLink.hidden = false;
+    }
+    document.getElementById("job-status").textContent = result.delivery_mode === "local_fallback"
+      ? "已完成 · 本地兜底成片" : labels[result.status] || result.status;
+    document.getElementById("job-stage").textContent = stageLabels[result.current_stage] || result.current_stage || "—";
+    document.getElementById("job-strategy").textContent = strategyView.label(result);
+    const outcome = strategyView.delivery(result);
+    document.getElementById("enhancement").hidden = !outcome;
+    if (outcome) {
+      document.getElementById("enhancement-result").textContent = outcome;
+      document.getElementById("enhancement-details").textContent = strategyView.details(result.enhancement);
+    }
+    document.getElementById("job-reason").textContent = result.reason || "—";
+    const duration = result.actual_duration_ms;
+    document.getElementById("job-duration").textContent = Number.isFinite(duration)
+      ? `${Math.floor(duration / 60000)} 分 ${((duration % 60000) / 1000).toFixed(3)} 秒`
+      : "—";
+    const artifacts = document.getElementById("artifacts");
+    artifacts.replaceChildren();
+    if (result.status === "succeeded") {
+      if (!(result.artifacts || []).includes("clip.mp4")) {
+        artifacts.textContent = "成片文件已移出或清理。";
+      }
+      for (const name of result.artifacts || []) {
+        if (!Object.hasOwn(allowed, name)) continue;
+        const link = document.createElement("a");
+        link.href = `/jobs/${encodeURIComponent(jobId)}/artifacts/${encodeURIComponent(name)}`;
+        link.textContent = allowed[name];
+        if (name !== "clip.mp4") link.download = name;
+        artifacts.append(link);
+      }
+    }
+    if (terminal.has(result.status)) {
+      finished = true;
+      clearInterval(timer);
+    }
+  } catch (error) {
+    if (request === latestRequest && !finished) {
+      document.getElementById("refresh-error").textContent = error.message || "状态查询失败，请刷新页面。";
+    }
+  }
+}
+refresh();
+timer = setInterval(refresh, 5000);
+</script>
+</body>
+</html>

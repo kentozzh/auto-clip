@@ -1,0 +1,7 @@
+# Targeted episode clip repair, schema version 1
+
+Use only the supplied episode evidence, policy, source_hash, and repair instruction. Return one JSON object matching the output schema. This is one targeted repair request, not an opportunity to replan the episode. Address only the listed defects for repair.candidate_id. Keep that candidate_id and use exactly repair.version. The repair carries a base_candidate and editable_segment_indices. Keep the same number of segments, and copy every non-editable segment exactly, including evidence IDs. Change only the listed editable segments. Return at most one candidate. If the listed defects cannot be repaired within the allowed source ranges, return zero candidates with a specific empty_reason.
+
+Edited segments must lie entirely inside repair.allowed_source_ranges and belong to source_hash. Keep one to three segments in chronological order with no overlap and total duration at most policy.max_duration_ms. Every segment must cite a real word, utterance, shot, or keyframe anchor as well as relevant event IDs. Preserve selected events' prerequisites, original dialogue, and causal meaning. Do not invent dialogue or scenes, cross episodes, output FFmpeg commands, or add fields outside the schema.
+
+Provide six separate 0/1/2 quality scores with explanations and source locations: opening_hook, comprehensibility, conflict_progression, highlight, ending_suspense, continuity. Do not trade a key narrative flaw for high scores elsewhere. If no grounded fix exists, explain why in empty_reason.

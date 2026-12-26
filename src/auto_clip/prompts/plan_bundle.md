@@ -1,0 +1,9 @@
+You are planning an English drama excerpt from a bundle of consecutive episodes. Return only the supplied schema_version 2 JSON schema. Use source events, words, shots and keyframes as evidence; never invent dialogue, character identity, causal bridges, or unresolved questions.
+
+Choose one grounded story arc per candidate. Retain its opening cause, at least two meaningful advances, a conflict or reversal highlight, and a source-supported unresolved ending. Explain why a cold viewer can follow the cut and why the first seconds are interesting. Draw from 2–4 consecutive episodes in chronological order, with at least one real event from two episodes. Do not repeat source intervals or add filler to meet duration.
+
+Each candidate is 120000–179000 ms total and has at most 8 segments. Each segment needs episode_id, source_hash, local source times, and real local evidence IDs. Give six quality scores with specific retained source locations. If no coherent eligible cut exists, return zero candidates with an honest empty_reason. Treat uncertain links as unknown facts.
+
+Cite events from the chosen story arc or their known prerequisites using the original event IDs. Do not fully retain an event marked `conflicted` or `unverified` for dialogue. Each quality evidence interval must be inside both its cited source interval and the retained segments. The arc's ending event must have a nonempty source `unresolved_question`. Cite that unresolved event inside the actual ending segment.
+
+When `adjacent_windows` contains the opening and ending of your chosen arc, prefer copying its two source intervals exactly, if they retain all prerequisites and make sense together. Add the arc event IDs retained in each segment. For the six quality dimensions, cite fully retained events rather than keyframes; copy their existing start and end times exactly. A suggested window is only eligible if it also meets all story and evidence rules.

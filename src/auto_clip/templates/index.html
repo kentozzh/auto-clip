@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auto Clip 剪辑工作台</title>
+  <meta name="description" content="上传整部短剧的分集原片，生成连续两集、三集和四集的组合成片。">
+  <link rel="stylesheet" href="/static/workbench.css">
+</head>
+<body>
+<header class="app-bar">
+  <div class="container bar-content">
+    <span class="wordmark">Auto Clip</span>
+    <nav class="bar-actions" aria-label="工作台导航">
+      <a class="quiet-link" href="/batches">整剧记录</a>
+      <a class="quiet-link" href="/history">剪辑记录</a>
+    </nav>
+  </div>
+</header>
+<main class="container workspace">
+  <div class="page-heading">
+    <h1>整部短剧批量剪辑</h1>
+    <p>上传本地视频或通过下载地址导入，按连续两集、三集、四集的组合逐条出片。</p>
+  </div>
+  <form id="upload-form" data-max-episodes="{{MAX_EPISODES}}"
+        data-editing-default="{{DEFAULT_EDITING_STRATEGY}}"
+        data-enhanced-pipeline="{{ENHANCED_PIPELINE}}"
+        data-max-episode-bytes="{{MAX_EPISODE_BYTES}}" data-max-series-bytes="{{MAX_SERIES_BYTES}}">
+    <div class="workbench-grid">
+      <section class="source-region" aria-labelledby="source-title">
+        <div class="region-heading">
+          <h2 id="source-title">原片与集序</h2>
+          <span class="region-meta">mp4 / mov</span>
+        </div>
+        <div class="source-modes" role="group" aria-label="导入方式">
+          <button type="button" id="local-mode" aria-pressed="true" aria-controls="local-panel">本地文件</button>
+          <button type="button" id="xlsx-mode" aria-pressed="false" aria-controls="xlsx-panel">Excel 导入</button>
+          <button type="button" id="url-mode" aria-pressed="false" aria-controls="url-panel">下载地址</button>
+        </div>
+        <div class="file-area" id="local-panel">
+          <label for="episode-files">选择原片（必填）</label>
+          <p class="file-prompt">选择整部短剧的分集文件</p>
+          <p class="helper" id="file-help">每集一个文件。{{DURATION_HINT}}</p>
+          <input id="episode-files" type="file" accept=".mp4,.mov,video/mp4,video/quicktime" multiple required aria-describedby="file-help upload-error">
+        </div>
+        <div class="file-area" id="xlsx-panel" hidden>
+          <div class="sheet-heading">
+            <label for="xlsx-file">选择 XLSX 分集表</label>
+            <a href="/batches/xlsx/template" download="auto-clip.xlsx">下载模板</a>
+          </div>
+          <div class="sheet-columns" aria-label="第一行表头">
+            <span>短剧名</span><span>短剧集号</span><span>video_url</span>
+          </div>
+          <p class="helper" id="xlsx-help">按上方顺序填写首行表头。每行一集，填写公网 HTTP 或 HTTPS 视频直链。只读取首张工作表，可包含多部短剧。</p>
+          <input type="file" id="xlsx-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-describedby="xlsx-help upload-error">
+        </div>
+        <div class="file-area" id="url-panel" hidden>
+          <label for="episode-urls">视频下载地址（每行一集）</label>
+          <p class="helper" id="url-help">粘贴公网 HTTP 或 HTTPS 直链，或选择 UTF-8 编码的 TXT 文件填入列表。{{DURATION_HINT}}</p>
+          <textarea id="episode-urls" rows="6" spellcheck="false" autocomplete="off" wrap="off"
+                    aria-describedby="url-help upload-error" placeholder="https://example.com/01.mp4&#10;https://example.com/02.mp4"></textarea>
+          <input type="file" id="url-file" accept=".txt,text/plain" aria-label="导入 TXT 地址列表">
+        </div>
+        <div class="sequence-heading">
+          <h3 id="sequence-title">剧情顺序</h3>
+          <p class="helper" id="order-help">文件名按数字排序，提交前可用上下按钮调整集序。</p>
+        </div>
+        <ol id="selection" aria-live="polite"></ol>
+      </section>
+      <aside class="settings-region" aria-labelledby="settings-title">
+        <h2 id="settings-title">提交设置</h2>
+        <div class="field" id="index-field">
+          <label for="first-index">第一集的集号（必填）</label>
+          <input id="first-index" type="number" min="0" step="1" value="1" inputmode="numeric" required aria-describedby="upload-error">
+        </div>
+        <fieldset class="strategy-field">
+          <legend>剪辑方案 <span>仅本次提交</span></legend>
+          <div class="strategy-options">
+            <label>
+              <input id="strategy-original" type="radio" name="editing_strategy" value="original" checked autocomplete="off">
+              原方案 <small>默认</small>
+            </label>
+            <label>
+              <input id="strategy-enhanced" type="radio" name="editing_strategy" value="enhanced" autocomplete="off" aria-describedby="strategy-help">
+              新方案 <small>实验</small>
+            </label>
+          </div>
+          <p class="helper" id="strategy-help">{{ENHANCED_DESCRIPTION}}</p>
+        </fieldset>
+        <label class="check"><input id="force" type="checkbox"><span>相同素材和配置已有整剧任务时，仍重新提交</span></label>
+        <div class="output-note">
+          <span class="note-label">产出</span>
+          <p id="output-count" aria-live="polite">选择整剧素材后显示组合数</p>
+          <p class="helper" id="output-breakdown">每条成片通过现有质量检查后可下载。</p>
+        </div>
+        <button id="submit-button" type="submit">提交整剧剪辑</button>
+        <p id="upload-progress" class="feedback" role="status" aria-live="polite"></p>
+        <p id="upload-error" class="error feedback" role="alert"></p>
+      </aside>
+    </div>
+  </form>
+  <noscript><p class="error feedback">此工作台需要 JavaScript 才能排序和提交，请启用后刷新页面。</p></noscript>
+</main>
+<script>
+const form = document.getElementById("upload-form");
+const strategy = form.elements.editing_strategy;
+// A running older API can serve the updated template while ignoring new form fields.
+if (form.dataset.editingDefault !== "original" || form.dataset.enhancedPipeline !== "enhanced-1") {
+  strategy.value = "original";
+  document.getElementById("strategy-enhanced").disabled = true;
+  document.getElementById("strategy-help").textContent = form.dataset.enhancedPipeline === ""
+    ? "当前服务未启用新方案，仍可使用原方案。"
+    : "新方案需要升级并重启工作台和处理服务。";
+}
+const fileInput = document.getElementById("episode-files");
+const xlsxFile = document.getElementById("xlsx-file");
+const firstIndexInput = document.getElementById("first-index");
+const urlInput = document.getElementById("episode-urls");
+const urlFile = document.getElementById("url-file");
+const selection = document.getElementById("selection");
+const errorBox = document.getElementById("upload-error");
+const progress = document.getElementById("upload-progress");
+const button = document.getElementById("submit-button");
+const maxEpisodes = Number(form.dataset.maxEpisodes);
+const maxEpisodeBytes = Number(form.dataset.maxEpisodeBytes);
+const maxSeriesBytes = Number(form.dataset.maxSeriesBytes);
+const fileOrder = new Intl.Collator("zh-CN", {numeric: true, sensitivity: "base"});
+const formatBytes = (bytes) => bytes >= 1e9 ? `${bytes / 1e9} GB` : `${bytes / 1e6} MB`;
+const limitMessage = `单集不超过 ${formatBytes(maxEpisodeBytes)}，整剧不超过 ${formatBytes(maxSeriesBytes)}。`;
+for (const id of ["file-help", "url-help"]) {
+  document.getElementById(id).textContent += `可选 2 至 ${maxEpisodes} 集，${limitMessage}`;
+}
+let remote = false;
+let excel = false;
+let series = [];
+let localFiles = [];
+let selectedFiles = [];
+const groupCounts = count => [2, 3, 4].map(width => Math.max(count - width + 1, 0));
+function showOutputCount() {
+  const counts = excel ? series.map(item => item.count) : [selectedFiles.length];
+  const groups = counts.reduce((totals, count) =>
+    groupCounts(count).map((value, index) => totals[index] + value), [0, 0, 0]);
+  const total = groups.reduce((sum, count) => sum + count, 0);
+  document.getElementById("output-count").textContent = total
+    ? `共 ${total} 个剪辑组合` : "选择整剧素材后显示组合数";
+  document.getElementById("output-breakdown").textContent = total
+    ? groups.map((count, index) => `${index + 2} 集组合 ${count} 个`).join(" · ")
+    : "每条成片通过现有质量检查后可下载。";
+}
+function showSelection() {
+  selection.replaceChildren();
+  if (excel) {
+    for (const entry of series) {
+      const item = document.createElement("li");
+      const label = document.createElement("span");
+      const total = groupCounts(entry.count).reduce((sum, value) => sum + value, 0);
+      label.textContent = `${entry.title} · 第 ${entry.first_index}–${entry.first_index + entry.count - 1} 集 · ${entry.count} 集 · ${total} 个组合`;
+      item.append(label);
+      if (entry.batch_id) {
+        const link = document.createElement("a");
+        link.href = `/batches/${encodeURIComponent(entry.batch_id)}/view`;
+        link.className = "quiet-link";
+        link.textContent = "查看批次";
+        item.append(link);
+      } else if (entry.error) {
+        const message = document.createElement("span");
+        message.className = "error";
+        message.textContent = entry.error;
+        item.append(message);
+      }
+      selection.append(item);
+    }
+    return;
+  }
+  selectedFiles.forEach((file, index) => {
+    const item = document.createElement("li");
+    const name = document.createElement("span");
+    name.textContent = file.name + " ";
+    item.append(name);
+    for (const [label, offset] of [["上移", -1], ["下移", 1]]) {
+      const control = document.createElement("button");
+      control.type = "button";
+      control.textContent = label;
+      control.disabled = index + offset < 0 || index + offset >= selectedFiles.length;
+      control.addEventListener("click", () => moveEpisode(index, offset));
+      item.append(control);
+    }
+    selection.append(item);
+  });
+}
+function moveEpisode(index, offset) {
+  [selectedFiles[index], selectedFiles[index + offset]] =
+    [selectedFiles[index + offset], selectedFiles[index]];
+  if (remote) urlInput.value = selectedFiles.map(file => file.url).join("\n");
+  showSelection();
+}
+function parseLink(url) {
+  try {
+    const parsed = new URL(url);
+    if (/^https?:\/\//i.test(url) && !parsed.username && !parsed.password && !parsed.hash) {
+      const name = decodeURIComponent(parsed.pathname.split("/").pop()) || parsed.host;
+      return {url, name};
+    }
+  } catch {}
+  return {url, name: "地址无效", invalid: true};
+}
+function refreshSources() {
+  errorBox.textContent = "";
+  selectedFiles = localFiles;
+  if (remote) {
+    const urls = urlInput.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    if (urls.length > maxEpisodes) errorBox.textContent = `最多可导入 ${maxEpisodes} 集。`;
+    selectedFiles = urls.length > maxEpisodes ? [] : urls.map(parseLink);
+  }
+  showSelection();
+  showOutputCount();
+}
+const modes = ["local", "xlsx", "url"];
+function switchMode(mode) {
+  remote = mode === "url";
+  excel = mode === "xlsx";
+  for (const id of modes) {
+    document.getElementById(id + "-mode").ariaPressed = String(id === mode);
+    document.getElementById(id + "-panel").hidden = id !== mode;
+  }
+  progress.textContent = "";
+  document.getElementById("index-field").hidden = excel;
+  firstIndexInput.disabled = excel;
+  fileInput.required = mode === "local";
+  urlInput.required = remote;
+  xlsxFile.required = excel;
+  document.getElementById("sequence-title").textContent = excel ? "短剧预览" : "剧情顺序";
+  document.getElementById("order-help").textContent = excel
+    ? `按剧名分组，按集号升序排列。每部剧需连续 2 至 ${maxEpisodes} 集。${limitMessage}`
+    : remote
+    ? "按地址行序导入，空行会跳过。上下移动会同步调整地址列表。"
+    : "文件名按数字排序，提交前可用上下按钮调整集序。";
+  button.textContent = remote || excel ? "下载并提交整剧剪辑" : "提交整剧剪辑";
+  refreshSources();
+}
+for (const mode of modes) {
+  document.getElementById(mode + "-mode").addEventListener("click", () => switchMode(mode));
+}
+fileInput.addEventListener("change", () => {
+  localFiles = Array.from(fileInput.files).sort((a, b) => fileOrder.compare(a.name, b.name));
+  refreshSources();
+});
+urlInput.addEventListener("input", refreshSources);
+urlFile.addEventListener("change", async () => {
+  const file = urlFile.files[0];
+  if (!file) return;
+  urlFile.value = "";
+  if (file.size > 2 * 1024 * 1024) {
+    errorBox.textContent = "地址列表不能超过 2 MB。";
+    return;
+  }
+  try {
+    urlInput.value = new TextDecoder("utf-8", {fatal: true}).decode(await file.arrayBuffer());
+    refreshSources();
+  } catch {
+    errorBox.textContent = "读取失败，请选择 UTF-8 编码的 TXT 地址列表。";
+  }
+});
+function submissionOptions() {
+  const options = {force: document.getElementById("force").checked};
+  if (strategy.value === "enhanced") {
+    options.editing_strategy = strategy.value;
+    options.strategy_version = form.dataset.enhancedPipeline;
+  }
+  return options;
+}
+function appendOptions(body, options) {
+  for (const [key, value] of Object.entries(options)) body.append(key, String(value));
+}
+function disableControls() {
+  const controls = Array.from(form.elements).filter(control => !control.disabled);
+  controls.forEach(control => control.disabled = true);
+  return () => controls.forEach(control => control.disabled = false);
+}
+async function processSheet(preview) {
+  const file = xlsxFile.files[0];
+  if (preview) {
+    series = [];
+    refreshSources();
+  }
+  progress.textContent = "";
+  if (!file || !/\.xlsx$/i.test(file.name) || file.size > 5 * 1024 * 1024) {
+    errorBox.textContent = "请选择不超过 5 MiB 的 XLSX 文件。";
+    return;
+  }
+  if (!preview && !series.length) {
+    errorBox.textContent = "请修正表格并重新选择文件，预览通过后再提交。";
+    return;
+  }
+  const body = new FormData();
+  body.append("file", file);
+  body.append("preview", String(preview));
+  const options = submissionOptions();
+  appendOptions(body, options);
+  const restore = disableControls();
+  progress.textContent = preview ? "正在检查表格…" : `正在下载并提交 ${series.length} 部剧，请保持此页面打开…`;
+  try {
+    const response = await fetch("/batches/xlsx", {method: "POST", body});
+    const result = await response.json();
+    if (!result.series) throw new Error(typeof result.detail === "string" ? result.detail : "表格导入失败。");
+    series = result.series;
+    refreshSources();
+    if (!preview && series.some(entry => entry.batch_id)) strategy.value = "original";
+    if (preview) {
+      progress.textContent = `已识别 ${series.length} 部短剧，请核对集号后提交。`;
+    } else if (series.length === 1 && series[0].batch_id) {
+      window.location.assign(`/batches/${encodeURIComponent(series[0].batch_id)}/view`);
+    } else {
+      const failed = series.filter(entry => entry.error).length;
+      progress.textContent = `已提交 ${series.length - failed} 部，共 ${series.length} 部。`;
+      if (options.editing_strategy && failed < series.length) progress.textContent += "本次使用新方案。";
+      if (failed) errorBox.textContent = `${failed} 部导入失败，请查看各剧提示，修正后仅重传失败的短剧。`;
+    }
+  } catch (error) {
+    errorBox.textContent = error.message || "表格导入失败，请重试。";
+    progress.textContent = "";
+  } finally {
+    restore();
+  }
+}
+xlsxFile.addEventListener("change", () => processSheet(true));
+function submitLocal(files, firstIndex, options) {
+  const metadata = {episodes: selectedFiles.map((_, file_index) => ({
+    episode_id: `ep-${firstIndex + file_index}`,
+    episode_index: firstIndex + file_index,
+    file_index
+  }))};
+  const body = new FormData();
+  body.append("metadata", JSON.stringify(metadata));
+  files.forEach((file) => body.append("files", file));
+  appendOptions(body, options);
+  return fetch("/batches", {method: "POST", body});
+}
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  errorBox.textContent = "";
+  if (excel) return processSheet(false);
+  const files = selectedFiles;
+  const firstIndex = Number(firstIndexInput.value);
+  if (files.length < 2 || files.length > maxEpisodes) {
+    errorBox.textContent = `请选择 2 至 ${maxEpisodes} 集视频。`;
+    return;
+  }
+  if (!Number.isSafeInteger(firstIndex + files.length - 1) || firstIndex < 0) {
+    errorBox.textContent = "请输入有效的起始集号。";
+    return;
+  }
+  if (remote) {
+    const seen = new Set();
+    for (const [index, file] of files.entries()) {
+      if (file.invalid || seen.has(file.url)) {
+        errorBox.textContent = `第 ${index + 1} 个地址${file.invalid ? "无效，请使用 HTTP 或 HTTPS 直链" : "重复"}。`;
+        return;
+      }
+      seen.add(file.url);
+    }
+  } else if (files.some((file) => !/\.(mp4|mov)$/i.test(file.name) || file.size === 0 || file.size > maxEpisodeBytes)
+      || files.reduce((size, file) => size + file.size, 0) > maxSeriesBytes) {
+    errorBox.textContent = `请选择非空 MP4 或 MOV。${limitMessage}`;
+    return;
+  }
+  const options = submissionOptions();
+  const restore = disableControls();
+  progress.textContent = remote
+    ? `正在下载并提交 ${files.length} 集视频，请保持此页面打开…`
+    : "上传并提交中，请保持此页面打开…";
+  try {
+    const response = remote ? await fetch("/batches/urls", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({urls: files.map(file => file.url), first_index: firstIndex, ...options})
+    }) : await submitLocal(files, firstIndex, options);
+    const result = await response.json();
+    if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : `提交失败（HTTP ${response.status}）`);
+    strategy.value = "original";
+    window.location.assign(`/batches/${encodeURIComponent(result.batch_id)}/view`);
+  } catch (error) {
+    errorBox.textContent = error.message || "上传失败，请检查连接后重试。";
+    progress.textContent = "";
+    restore();
+  }
+});
+</script>
+</body>
+</html>

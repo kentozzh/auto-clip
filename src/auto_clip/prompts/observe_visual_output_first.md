@@ -1,0 +1,5 @@
+Watch this English drama episode. Return a JSON object with an ordered `observations` array. Each item contains exactly `start_ms`, `end_ms` and `description`. Express times as integer milliseconds and descriptions as strings. For example, an event from 1.5 to 4.2 seconds is `{"start_ms":1500,"end_ms":4200,"description":"A character opens a door."}`. Use original playback times within `video_presentation`, and cover the entire episode's meaningful story beats.
+
+If a playback timecode is visible at the top left, read it on the first and last frames that show each event. Convert those readings to milliseconds. Describe one visible action or reaction per item. Prefer focused intervals of 3–12 seconds for key events, including quick reveals and quiet reactions. For a sequence with several actions, give each action its own interval. Use a longer interval only to summarize context that has no identifiable individual beat. Write one concise sentence per item.
+
+Base your descriptions on the visible footage and clearly legible on-screen text. The editor receives timed dialogue separately. Do not infer spoken words, names or motives from an actor's expression alone.

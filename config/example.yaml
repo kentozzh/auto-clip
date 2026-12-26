@@ -1,0 +1,68 @@
+# Default: local English ASR + Bailian Qwen Omni. Never put API keys in YAML.
+config_version: 2
+providers:
+  local_asr:
+    type: faster_whisper
+    request_timeout_s: 300
+    max_retries: 0
+    max_concurrency: 1
+  bailian_main:
+    type: bailian
+    api_key_env: DASHSCOPE_API_KEY
+    # Replace YOUR_WORKSPACE_ID and use the region/endpoint shown in your console.
+    base_url: https://YOUR_WORKSPACE_ID.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
+    request_timeout_s: 180
+    upload_timeout_s: 120
+    max_retries: 1
+    max_concurrency: 2
+
+profiles:
+  asr_default:
+    provider: local_asr
+    model: base.en
+    options:
+      model_path: .cache/models/faster-whisper-base.en
+      device: cpu
+      compute_type: int8
+      device_index: 0
+      cpu_threads: 4
+      beam_size: 5
+      word_timestamps: true
+  # Switch roles.asr to this profile for NVIDIA GPU; no automatic CPU fallback.
+  asr_gpu:
+    provider: local_asr
+    model: base.en
+    options:
+      model_path: .cache/models/faster-whisper-base.en
+      device: cuda
+      compute_type: float16
+      device_index: 0
+      cpu_threads: 4
+      beam_size: 5
+  video_default:
+    provider: bailian_main
+    model: qwen3.8-omni-flash
+    options: {reasoning_effort: none, max_output_tokens: 8192}
+  editor_default:
+    provider: bailian_main
+    model: qwen3.8-omni-flash
+    options: {reasoning_effort: none, max_output_tokens: 8192}
+
+roles:
+  asr: asr_default
+  episode_understanding: video_default
+  edit_planning: editor_default
+
+execution:
+  job_timeout_s: 1800
+  max_source_duration_s: 300  # Maximum decoded duration of each source episode.
+  max_active_jobs: 2
+  max_encode_jobs: 1
+  max_prepare_concurrency: 2  # Per-job WAV and proxy preparation limit.
+budgets: {asr: 6, understanding: 6, planning: 2, renders: 2, recovery_rounds: 1}
+output:
+  max_candidates: 3
+  max_segments: 8
+  max_long_edge: 1920
+  subtitle_mode: sidecar
+  video_encoder: libx264  # Set to h264_nvenc to use NVIDIA hardware encoding.

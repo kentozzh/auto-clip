@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>整剧剪辑结果 · Auto Clip</title>
+  <link rel="stylesheet" href="/static/workbench.css">
+  <script src="/static/strategy.js" defer></script>
+  <script src="/static/batches.js" defer></script>
+</head>
+<body>
+<header class="app-bar">
+  <div class="container bar-content">
+    <span class="wordmark">Auto Clip</span>
+    <nav class="bar-actions" aria-label="工作台导航">
+      <a class="quiet-link" href="/batches">整剧记录</a>
+      <a class="quiet-link" href="/">提交新任务</a>
+    </nav>
+  </div>
+</header>
+<main class="container workspace" data-batch-id="{{BATCH_ID}}">
+  <div class="page-heading">
+    <h1>整剧剪辑结果</h1>
+    <p id="source-range"></p>
+  </div>
+  <p id="batch-status" class="result-status batch-progress" role="status">读取中…</p>
+  <p id="batch-error" class="error feedback" role="alert"></p>
+  <section class="batch-group" data-width="2" hidden>
+    <h2>连续两集</h2>
+    <ul class="history-records"></ul>
+  </section>
+  <section class="batch-group" data-width="3" hidden>
+    <h2>连续三集</h2>
+    <ul class="history-records"></ul>
+  </section>
+  <section class="batch-group" data-width="4" hidden>
+    <h2>连续四集</h2>
+    <ul class="history-records"></ul>
+  </section>
+  <noscript><p class="error feedback">请启用 JavaScript 并刷新页面以查看成片。</p></noscript>
+</main>
+</body>
+</html>

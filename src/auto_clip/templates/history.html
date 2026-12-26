@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>提交记录 | Auto Clip</title>
+  <link rel="stylesheet" href="/static/workbench.css">
+  <script src="/static/strategy.js" defer></script>
+  <script src="/static/history.js" defer></script>
+</head>
+<body>
+<header class="app-bar">
+  <div class="container bar-content">
+    <span class="wordmark">Auto Clip</span>
+    <a class="quiet-link" href="/">提交新任务</a>
+  </div>
+</header>
+<main class="container workspace">
+  <div class="history-heading">
+    <div class="page-heading">
+      <h1>提交记录</h1>
+      <p>查看剪辑任务的耗时、模型用量和 API 估算费用。</p>
+    </div>
+    <button id="history-refresh" type="button">刷新记录</button>
+  </div>
+  <p id="history-error" class="error feedback" role="alert"></p>
+  <p id="history-count" class="helper" role="status">正在读取提交记录…</p>
+  <ol id="history-records" class="history-records" aria-label="剪辑任务" aria-busy="true"></ol>
+  <nav id="history-pages" class="history-pages" aria-label="提交记录分页" hidden>
+    <button id="history-previous" type="button">上一页</button>
+    <button id="history-next" type="button">下一页</button>
+  </nav>
+  <p class="history-footnote helper">
+    总耗时从服务端创建任务起计，包含排队，不含上传。
+    Token 仅汇总 API 已返回的用量。金额按百列京地域公开单价估算，实际扣费请查云账单。
+    旧任务缺少的数据标为「未记录」。
+    <a href="https://help.aliyun.com/zh/model-studio/model-pricing">查看百炼单价</a>
+  </p>
+  <noscript><p class="feedback error">请启用 JavaScript 以查看提交记录。</p></noscript>
+</main>
+<template id="history-record">
+  <li class="history-record">
+    <article>
+      <header class="history-record-header">
+        <div class="history-source">
+          <h2>
+            <span data-field="episodes"></span>
+            <span class="helper" data-field="strategy"></span>
+          </h2>
+          <time data-field="submitted"></time>
+        </div>
+        <span class="history-status" data-field="status"></span>
+      </header>
+      <dl class="history-metrics">
+        <div><dt data-field="elapsed-label">总耗时</dt><dd data-field="elapsed"></dd></div>
+        <div><dt>输入 Token</dt><dd data-field="input"></dd></div>
+        <div><dt>输出 Token</dt><dd data-field="output"></dd></div>
+        <div><dt>API 费用</dt><dd data-field="cost"></dd></div>
+      </dl>
+      <p class="feedback error" data-field="reason"></p>
+      <div class="history-links">
+        <a class="quiet-link" data-field="job-link">任务详情</a>
+        <a class="quiet-link" data-field="download" download hidden>下载 MP4</a>
+      </div>
+      <details class="history-details">
+        <summary data-field="summary"></summary>
+        <dl class="history-timings">
+          <div><dt>排队耗时</dt><dd data-field="queue"></dd></div>
+          <div><dt>处理耗时</dt><dd data-field="processing"></dd></div>
+          <div><dt>完成时间</dt><dd><time data-field="finished"></time></dd></div>
+          <div><dt>任务 ID</dt><dd data-field="id"></dd></div>
+        </dl>
+        <h3 class="history-section-title">执行耗时</h3>
+        <p class="helper">单集感知和剪辑规划包含相关模型调用。并行步骤的耗时不能直接相加。</p>
+        <p class="helper" data-field="no-stages" hidden>无步骤计时记录。</p>
+        <dl class="history-steps" data-field="stages"></dl>
+        <h3 class="history-section-title">模型调用耗时与用量</h3>
+        <p class="helper" data-field="no-calls" hidden>无模型调用记录。</p>
+        <div class="history-table-scroll" data-field="call-table" role="region"
+             aria-label="模型调用明细" tabindex="0" hidden>
+          <table class="history-table">
+            <caption class="visually-hidden">本任务模型调用明细</caption>
+            <thead><tr>
+              <th scope="col">阶段 / 调用</th><th scope="col">模型</th><th scope="col">执行耗时</th>
+              <th scope="col">输入 Token</th><th scope="col">输出 Token</th>
+              <th scope="col">音频时长</th><th scope="col">API 费用</th>
+            </tr></thead>
+            <tbody data-field="calls"></tbody>
+          </table>
+        </div>
+      </details>
+    </article>
+  </li>
+</template>
+</body>
+</html>

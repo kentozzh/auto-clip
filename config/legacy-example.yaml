@@ -1,0 +1,62 @@
+# Copy to local.yaml. Store API key values in environment variables, never in YAML.
+config_version: 2
+providers:
+  deepgram_main:
+    type: deepgram
+    api_key_env: DEEPGRAM_API_KEY
+    request_timeout_s: 120
+    upload_timeout_s: 120
+    max_retries: 1
+    max_concurrency: 2
+  gemini_main:
+    type: gemini
+    api_key_env: GEMINI_API_KEY
+    # base_url: https://generativelanguage.googleapis.com
+    request_timeout_s: 120
+    upload_timeout_s: 120
+    max_retries: 1
+    max_concurrency: 2
+
+profiles:
+  asr_default:
+    provider: deepgram_main
+    model: nova-3
+    options:
+      language: en
+      punctuate: true
+      utterances: true
+      diarize_model: v2
+  video_default:
+    provider: gemini_main
+    model: gemini-3.8-flash
+    options: {thinking_level: low, max_output_tokens: 8192, video_fps: 1}
+  editor_default:
+    provider: gemini_main
+    model: gemini-3.8-flash
+    options: {thinking_level: low, max_output_tokens: 8192, video_fps: 1}
+  reviewer_default:
+    provider: gemini_main
+    model: gemini-3.8-flash
+    options: {thinking_level: low, max_output_tokens: 8192, video_fps: 1}
+  editor_fast:
+    provider: gemini_main
+    model: gemini-3.5-flash-lite
+    options: {thinking_level: minimal, max_output_tokens: 8192, video_fps: 1}
+
+roles:
+  asr: asr_default
+  episode_understanding: video_default
+  arc_linking: video_default
+  edit_planning: editor_default  # Switch to editor_fast to change just planning.
+  clip_review: reviewer_default
+
+execution: {job_timeout_s: 1800, max_active_jobs: 1, max_encode_jobs: 1}
+budgets: {asr: 6, understanding: 6, arc_linking: 1, planning: 2, review: 2, renders: 2, recovery_rounds: 1}
+output:
+  min_duration_ms: 120000
+  max_duration_ms: 179000
+  preferred_duration_ms: [135000, 165000]
+  max_candidates: 3
+  max_segments: 8
+  max_long_edge: 1920
+  subtitle_mode: sidecar

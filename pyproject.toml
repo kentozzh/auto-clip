@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "auto-clip"
+version = "0.1.0"
+description = "Configurable English drama multi-episode clipping pipeline"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "pydantic>=2.10,<3",
+    "PyYAML>=6.0.2,<7",
+    "httpx>=0.28,<1",
+    "jsonschema>=4.23,<5",
+    "referencing>=0.36,<1",
+    "av>=14,<17",
+    "numpy>=2,<3",
+    "scenedetect>=0.6.7,<0.7",
+    "opencv-python-headless>=4.10,<5",
+    "onnxruntime>=1.20,<2",
+    "fastapi>=0.115,<1",
+    "python-multipart>=0.0.20,<1",
+    "uvicorn>=0.30,<1",
+    "faster-whisper>=1.2,<2",
+    "xlsxwriter>=3.2,<4",
+    "openpyxl>=3.1.5,<4",
+    "defusedxml>=0.7.1,<1",
+]
+
+[project.scripts]
+auto-clip = "auto_clip.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.3,<10", "ruff>=0.11,<1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+tmp_path_retention_policy = "failed"
+tmp_path_retention_count = 2
+markers = ["live: explicit opt-in paid provider contract tests (AUTO_CLIP_LIVE=1)"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/auto_clip"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src", "/tests", "/scripts",
+    "/config/example.yaml", "/config/legacy-example.yaml", "/config/models.lock.json",
+    "/README.md", "/README-zh.md", "/pyproject.toml", "/uv.lock", "/.python-version",
+]
