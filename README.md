@@ -178,6 +178,8 @@ The browser UI tests require Node.js. Some media integration tests require Windo
 
 ## License and support
 
+Auto Clip is licensed under the [Apache License 2.0](LICENSE).
+
 Only use material you have permission to process and share with your chosen provider. See the [model manifest](config/models.lock.json) for third-party model licenses. Keep the app on localhost. Remote deployments need authentication and access controls.
 
 Use [GitHub Issues](https://github.com/kentozzh/auto-clip/issues) to report reproducible problems. Include the steps, environment, and failed stage. Remove credentials, signed links, private media, and local paths before posting.

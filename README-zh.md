@@ -178,6 +178,8 @@ node --test tests/js/test_job_page.cjs tests/js/test_url_import.cjs
 
 ## 许可与支持
 
+Auto Clip 采用 [Apache License 2.0](LICENSE) 开源。
+
 请仅处理有权使用并可发送给所选服务商的素材。第三方模型的许可信息见[模型清单](config/models.lock.json)。建议仅在本机访问工作台，远程部署需另行配置身份验证与访问控制。
 
 可在 [GitHub Issues](https://github.com/kentozzh/auto-clip/issues) 提交复现步骤、运行环境和失败阶段。请先移除密钥、签名链接、私密素材和本机路径。
