@@ -1,6 +1,6 @@
 # Auto Clip
 
-[简体中文](README-zh.md) · [Quick start](#quick-start) · [Try four episodes](#try-four-episodes) · [API and queue](#api-and-queue) · [Troubleshooting](#troubleshooting)
+[Simplified Chinese](README-zh.md) · [Quick start](#quick-start) · [Try four episodes](#try-four-episodes) · [API and queue](#api-and-queue) · [Troubleshooting](#troubleshooting)
 
 Auto Clip turns consecutive episodes of an English-language short drama into MP4 clips. Import a series once, review each edit in a local web app, and track processing time and model usage for each job.
 
@@ -63,8 +63,8 @@ Open the [local workbench](http://127.0.0.1:8000/) and look for the source and s
 
 Suppose you have four files from the same series, named `Harbor E01.mp4` through `Harbor E04.mp4`.
 
-1. Select all four files under **本地文件** (local files). Check their order and set the first episode number to `1`.
-2. Leave **原方案** (original) selected. Check that the preview shows **six jobs** and choose **提交整剧剪辑** (submit series).
+1. Choose the first source tab for local files and select all four episodes. Check their order and set the first episode number to `1`.
+2. Keep the default editing strategy (`original`). Check that the preview shows **six jobs**, then use the button below the preview to submit the series.
 3. Open the batch in [series history](http://127.0.0.1:8000/batches). Each group is evaluated independently, so six jobs can yield fewer than six clips.
 
 | Group size | Episode ranges | Jobs |
@@ -73,14 +73,14 @@ Suppose you have four files from the same series, named `Harbor E01.mp4` through
 | Three | 1–3, 2–4 | 2 |
 | Four | 1–4 | 1 |
 
-Open a successful job and download the MP4 and `manifest.json`. Check the episodes used and the actual duration, then play the clip to review dialogue transitions and the ending. If the 1–4 job uses only episodes 1 and 2, the default output path is `成片/Harbor/Harbor第1-2集（提交第1-4集）.mp4`.
+Open a successful job and download the MP4 and `manifest.json`. Check the episodes used and the actual duration, then play the clip to review dialogue transitions and the ending. If the job for episodes 1–4 uses only episodes 1 and 2, the filename in the `Harbor` folder shows both the edited range (`1-2`) and the submitted range (`1-4`).
 
 ### Compare editing strategies
 
 | Option | When to use it | What to review |
 | --- | --- | --- |
-| 原方案 · `original` | First pass based on episode evidence | Selected segments, actual duration, and technical checks. |
-| 新方案 · `enhanced` (experimental) | Compare continuity, dialogue, motion, and cut timing | Check which version was delivered and why. The enhanced workflow also checks key visual and audio events in the rendered clip. |
+| `original` (default) | First pass based on episode evidence | Selected segments, actual duration, and technical checks. |
+| `enhanced` (experimental) | Compare continuity, dialogue, motion, and cut timing | Check which version was delivered and why. The enhanced workflow also checks key visual and audio events in the rendered clip. |
 
 To compare strategies, submit the same files with the other option selected. You can leave forced resubmission off. The enhanced strategy can add one text-only decision request per group. It can render a qualified enhanced edit first and fall back to the base edit if review fails and the budget permits. Short edits and jobs near their deadline prioritize the base render.
 
@@ -94,7 +94,7 @@ All groups in a batch use the same strategy. Matching media, configuration, and 
 | [Example configuration](config/example.yaml) · [Download script](scripts/download_asr_model.py) | Set up local settings and English speech recognition. |
 | [Automated tests](tests/) | Check configuration, editing, imports, and job processing. |
 | `data/jobs.sqlite3` | Created at runtime for batches, jobs, configuration snapshots, and manifests. Browse [job history](http://127.0.0.1:8000/history) in the app. |
-| `成片/` | Default location for verified MP4s, grouped by title. A separate submission for the same title gets a numbered folder. |
+| Finished clips folder | Run `uv run auto-clip export-finished --data-dir data` to see its path. Verified MP4s are grouped by title. A separate submission for the same title gets a numbered folder. |
 
 The repository excludes episodes, model weights, private deployment integrations, and recorded provider sessions. The app reclaims uploaded copies once jobs no longer need them. Moving a finished clip can break its download link while leaving the history entry intact.
 
@@ -139,9 +139,9 @@ Each series accepts 2–200 consecutive episodes with unique, nonnegative episod
 | --- | --- |
 | Local files | Files sort by number. Use the up and down controls to correct the order. |
 | Direct URLs | Paste public HTTP/HTTPS video links or load a UTF-8 TXT file, one link per line. Links that require login, cookies, or custom headers are unsupported. |
-| Excel | Download the [workbook template](http://127.0.0.1:8000/batches/xlsx/template). Keep the first sheet's headers in order, `短剧名`, `短剧集号`, `video_url`. Repeat the series title on each row and use plain-text URLs. |
+| Excel | Download the [workbook template](http://127.0.0.1:8000/batches/xlsx/template). Keep the first sheet's header row exactly as supplied. Enter the series title in column A, the episode number in B, and the plain-text video URL in C. Repeat the title on every row. |
 
-Workbooks can be up to 5 MiB with 10,000 rows below the header. You can mix titles and episode order. Review the preview grouped by title and sorted by episode number, then select **下载并提交整剧剪辑** (download and submit). Wait for the results page.
+Workbooks can be up to 5 MiB with 10,000 rows below the header. You can mix titles and episode order. Review the preview grouped by title and sorted by episode number, then use the submit button to start downloading the episodes. Wait for the results page.
 
 ### Configuration and performance
 
